@@ -1,0 +1,83 @@
+{
+ "note": "供应商与模型清单，可自行增删。protocol=gemini（Google 原生）、images（OpenAI 兼容 /images/generations）或 ark（火山引擎方舟 /images/generations）。aspect_sizes 决定每个宽高比传给接口的 size；模型的 sizes 可覆盖供应商默认。",
+ "providers": [
+  {
+   "id": "gemini",
+   "name": "Google Gemini",
+   "protocol": "gemini",
+   "base_url": "https://generativelanguage.googleapis.com",
+   "key_env": "GEMINI_API_KEY",
+   "docs": "https://aistudio.google.com/apikey",
+   "note": "原生生成接口，宽高比由 imageConfig 控制，本项目的默认供应商",
+   "models": [
+    {"id": "gemini-3.1-flash-image", "label": "Gemini 3.1 Flash Image", "note": "快，日常首选"},
+    {"id": "gemini-3.1-flash-image-preview", "label": "Gemini 3.1 Flash Image Preview", "note": "预览通道，特性可能先上线"},
+    {"id": "gemini-3-pro-image", "label": "Gemini 3 Pro Image", "note": "质量最高，较慢"},
+    {"id": "gemini-3-pro-image-preview", "label": "Gemini 3 Pro Image Preview", "note": "Pro 预览通道"},
+    {"id": "gemini-3.1-flash-lite-image", "label": "Gemini 3.1 Flash Lite Image", "note": "轻量低成本"},
+    {"id": "gemini-2.5-flash-image", "label": "Gemini 2.5 Flash Image", "note": "上一代，兜底"}
+   ]
+  },
+  {
+   "id": "openai",
+   "name": "OpenAI",
+   "protocol": "images",
+   "base_url": "https://api.openai.com/v1",
+   "key_env": "OPENAI_API_KEY",
+   "docs": "https://platform.openai.com/api-keys",
+   "aspect_sizes": {"1:1": "1024x1024", "9:16": "1024x1536", "16:9": "1536x1024", "3:4": "1024x1536", "4:3": "1536x1024"},
+   "note": "OpenAI 兼容的 /images/generations 接口",
+   "models": [
+    {"id": "gpt-image-1", "label": "gpt-image-1", "note": "支持竖幅 1024x1536"},
+    {"id": "dall-e-3", "label": "dall-e-3", "note": "仅一张/次，9:16 用 1024x1792",
+     "sizes": {"1:1": "1024x1024", "9:16": "1024x1792", "16:9": "1792x1024"},
+     "body_extra": {"response_format": "b64_json"}}
+   ]
+  },
+  {
+   "id": "siliconflow",
+   "name": "硅基流动 SiliconFlow",
+   "protocol": "images",
+   "base_url": "https://api.siliconflow.cn/v1",
+   "key_env": "SILICONFLOW_API_KEY",
+   "docs": "https://cloud.siliconflow.cn/account/ak",
+   "aspect_sizes": {"1:1": "1024x1024", "9:16": "768x1024", "16:9": "1024x768", "3:4": "768x1024", "4:3": "1024x768"},
+   "note": "国内直连，OpenAI 兼容接口，返回图片 URL",
+   "models": [
+    {"id": "Kwai-Kolors/Kolors", "label": "Kolors（可图）", "note": "中文提示词友好"},
+    {"id": "black-forest-labs/FLUX.1-schnell", "label": "FLUX.1 schnell", "note": "快"},
+    {"id": "black-forest-labs/FLUX.1-dev", "label": "FLUX.1 dev", "note": "质量更好"}
+   ]
+  },
+  {
+   "id": "zhipu",
+   "name": "智谱 BigModel",
+   "protocol": "images",
+   "base_url": "https://open.bigmodel.cn/api/paas/v4",
+   "key_env": "ZHIPU_API_KEY",
+   "docs": "https://open.bigmodel.cn/usercenter/apikeys",
+   "aspect_sizes": {"1:1": "1024x1024", "9:16": "768x1344", "16:9": "1344x768", "3:4": "864x1152", "4:3": "1152x864"},
+   "note": "CogView 系列，免费额度可用，返回图片 URL",
+   "models": [
+    {"id": "cogview-3-flash", "label": "CogView-3-Flash", "note": "免费额度"},
+    {"id": "cogview-4", "label": "CogView-4", "note": "质量更好"}
+   ]
+  },
+  {
+   "id": "volcengine",
+   "name": "火山引擎 方舟 Ark",
+   "protocol": "ark",
+   "base_url": "https://ark.cn-beijing.volces.com/api/v3",
+   "key_env": "ARK_API_KEY",
+   "docs": "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
+   "aspect_sizes": {"1:1": "2048x2048", "9:16": "1584x2816", "16:9": "2816x1584", "3:4": "1776x2368", "4:3": "2368x1776"},
+   "note": "豆包 Seedream 系列，国内直连；默认关水印、返回 b64_json；需先在方舟控制台「开通管理」开通模型",
+   "models": [
+    {"id": "doubao-seedream-5-5-261028", "label": "Seedream 5.5", "note": "最新，1K/1.5K/2K，文生图与多轮编辑"},
+    {"id": "doubao-seedream-5-0-pro-260628", "label": "Seedream 5.0 Pro", "note": "画质更高，1K/1.5K/2K"},
+    {"id": "doubao-seedream-5-0-flash-260915", "label": "Seedream 5.0 Flash", "note": "更快更省，1K/1.5K/2K"},
+    {"id": "doubao-seedream-4-0-260415", "label": "Seedream 4.0", "note": "上一代，支持 1K/2K/4K 与组图"}
+   ]
+  }
+ ]
+}

@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生图控制台</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:#e9e9e9;font-size:13px;
+font-family:system-ui,'Segoe UI','Microsoft YaHei',sans-serif}
+a{color:#e0523f;text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;color:#c8a06a;font-size:11px}
+header{display:flex;align-items:center;gap:14px;padding:13px 22px;border-bottom:1px solid #202020;
+position:sticky;top:0;z-index:10;background:#111;flex-wrap:wrap}
+h1{margin:0;font-size:13px;letter-spacing:.16em;font-weight:600}
+.spacer{flex:1}
+.link{font-size:12px;color:#9a9a9a;text-decoration:none}
+.link:hover{color:#fff;text-decoration:none}
+main{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:calc(100vh - 51px)}
+aside{border-right:1px solid #202020;padding:16px 12px;display:flex;flex-direction:column;gap:8px}
+aside h2{font-size:10px;letter-spacing:.16em;color:#666;margin:2px 6px 6px;font-weight:600}
+.provider{display:block;width:100%;text-align:left;padding:9px 10px;border:1px solid #232323;
+background:#161616;color:#c9c9c9;border-radius:3px;cursor:pointer;font:inherit;font-size:12px}
+.provider:hover{border-color:#3a3a3a;color:#fff}
+.provider.on{border-color:#e0523f;background:#1d1715;color:#fff}
+.provider .pname{display:flex;align-items:center;gap:7px;font-weight:600}
+.dot{width:6px;height:6px;border-radius:50%;background:#444;flex:none}
+.dot.ok{background:#49b675}
+.provider .pmeta{display:block;margin-top:3px;font-size:10px;color:#6f6f6f}
+section{padding:20px 22px 70px;display:flex;flex-direction:column;gap:16px;max-width:1120px}
+.card{border:1px solid #232323;background:#161616;border-radius:4px;padding:16px 18px}
+.card h3{margin:0 0 12px;font-size:11px;letter-spacing:.14em;color:#8a8a8a;font-weight:600}
+.card h3 .sidehint{letter-spacing:0;color:#5c5c5c;font-weight:400;margin-left:8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label.field{display:flex;flex-direction:column;gap:5px;font-size:10px;color:#777;letter-spacing:.06em}
+select,input[type=text],input[type=password],textarea{background:#101010;border:1px solid #2b2b2b;
+color:#e3e3e3;border-radius:3px;padding:7px 9px;font:inherit;font-size:12px;outline:none}
+select:focus,input:focus,textarea:focus{border-color:#555}
+textarea{width:100%;min-height:118px;resize:vertical;line-height:1.75}
+textarea.neg{min-height:74px;margin-top:8px}
+input[type=checkbox]{accent-color:#e0523f}
+button{background:#1b1b1b;color:#bbb;border:1px solid #333;border-radius:3px;
+padding:7px 13px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+button:hover{color:#fff;border-color:#555}
+button.primary{background:#e0523f;border-color:#e0523f;color:#fff}
+button.primary:hover{background:#f0604b;border-color:#f0604b}
+button:disabled{opacity:.45;cursor:default}
+.hint{font-size:11px;color:#6f6f6f;line-height:1.75}
+.pill{display:inline-block;font-size:10px;padding:2px 7px;border:1px solid #333;border-radius:2px;color:#999}
+.pill.ok{border-color:#2f5d43;color:#7fcf9b}
+.pill.warn{border-color:#5d4a2f;color:#d8a75c}
+.pill.accent{border-color:#6b332a;color:#e0826f}
+#keyInput{flex:1;min-width:200px}
+#log{margin:0;min-height:90px;max-height:240px;overflow:auto;font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;
+font-size:11px;line-height:1.75;color:#9a9a9a;white-space:pre-wrap;word-break:break-word;
+background:#0e0e0e;border:1px solid #202020;border-radius:3px;padding:10px 12px}
+#log .err{color:#e07a6a}
+#log .ok{color:#7fc99a}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.results figure{margin:0}
+.results img{width:100%;display:block;border-radius:3px;background:#1b1b1b}
+.results figcaption{font-size:10px;color:#777;margin-top:4px;word-break:break-all}
+.recent{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.recent a{display:block}
+.recent img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:2px;display:block;background:#1b1b1b}
+.combo{font-size:11px;color:#9a9a9a;line-height:1.9}
+.combo b{color:#e0523f;font-weight:600}
+.status{font-size:11px;color:#777}
+#providerName{font-size:15px;letter-spacing:.04em}
+@media(max-width:780px){main{grid-template-columns:1fr}
+aside{border-right:0;border-bottom:1px solid #202020}}
+</style>
+</head>
+<body>
+<header>
+  <h1>生图控制台</h1>
+  <span class="pill" id="activePill">加载中…</span>
+  <span class="spacer"></span>
+  <button id="refreshBtn" type="button">重建图库</button>
+  <a class="link" id="galleryLink" href="/out/gallery.html" target="_blank" rel="noopener">图片汇总页 ↗</a>
+</header>
+<main>
+  <div class="card" id="bootError" style="display:none;grid-column:1/-1;border-color:#8a4b12;background:#1d1509">
+    <h3 style="color:#f0b45a;margin-bottom:6px">没有连上面板服务</h3>
+    <p class="hint" style="margin:0 0 8px">
+      页面一直显示「加载中…」，通常是因为直接双击打开了 <code>panel.html</code>（地址栏是 <code>file://</code>），
+      接口请求打不到本机服务。请先在项目目录运行 <code>python panel.py</code>，再访问
+      <a href="http://127.0.0.1:8765/" style="color:#7fc0ff">http://127.0.0.1:8765/</a>。
+    </p>
+    <div class="row">
+      <button class="primary" id="bootRetry" type="button">连接面板</button>
+      <span class="hint" style="margin:0">端口被占用时，以终端打印的地址为准。</span>
+    </div>
+  </div>
+  <aside>
+    <h2>供应商</h2>
+    <div id="providerList"></div>
+    <p class="hint">供应商、模型、比例映射都写在 <code>providers.json</code>，改完刷新页面即可。</p>
+  </aside>
+  <section>
+    <div class="card">
+      <h3>当前供应商</h3>
+      <div class="row" style="justify-content:space-between;align-items:flex-start">
+        <div>
+          <div id="providerName">—</div>
+          <div class="hint" id="providerMeta" style="margin-top:4px">—</div>
+        </div>
+        <span class="pill" id="protocolPill">—</span>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <span class="pill" id="keyState">密钥：—</span>
+        <input type="password" id="keyInput" placeholder="粘贴 API Key（只保存在本机 .env）" autocomplete="off">
+        <button id="keyBtn" type="button">保存密钥</button>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <label class="field">模型
+          <select id="modelSelect" style="min-width:240px"></select>
+        </label>
+        <label class="field">宽高比
+          <select id="aspectSelect">
+            <option value="9:16">9:16 竖幅</option>
+            <option value="16:9">16:9 横幅</option>
+            <option value="1:1">1:1 方形</option>
+            <option value="3:4">3:4</option>
+            <option value="4:3">4:3</option>
+          </select>
+        </label>
+        <label class="field">数量
+          <select id="countSelect">
+            <option>1</option><option>2</option><option>3</option><option>4</option>
+          </select>
+        </label>
+        <button id="testBtn" type="button" style="align-self:flex-end">测试连接</button>
+      </div>
+      <div class="hint" id="modelNote" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h3>提示词出图</h3>
+      <textarea id="prompt" placeholder="描述你想要的画面，例如：一只戴宇航头盔的橘猫，坐在月球表面，写实摄影风格"></textarea>
+      <div class="hint" style="margin-top:10px">负面提示词（可选）：<code>gemini</code>、<code>images</code>、<code>ark</code> 协议都没有独立的 <code>negative_prompt</code> 参数，留空则不追加；填写后服务端会以 <code>Avoid / strictly exclude: …</code> 拼到提示词末尾。</div>
+      <textarea id="negative" class="neg" placeholder="留空则不追加。点下方按钮可填入默认 18 项：文字/字体排印/标志/水印、过度 HDR、CG 感、插画风、塑料皮肤、过度磨皮、不自然油光、均匀反射光、人工面部照明、过度锐化、不自然饱和度、过度镜头光晕、错误人体结构、畸形手指、服装变形"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="negDefault" type="button">填入默认负面词</button>
+        <button id="negClear" type="button">清空</button>
+        <span class="status" id="negStatus"></span>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="genBtn" type="button">生成图片</button>
+        <span class="status" id="genStatus"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>随机 COS 抓拍<span class="sidehint">角色/场景/事件/构图/表情各自独立抽样，默认 9:16</span></h3>
+      <p class="hint" style="margin:-2px 0 10px">每张图固定带人物前提：23 岁东亚美女，五官精致、妆容得体、皮肤光滑无瑕疵，匀称柔和的沙漏身材；任何性化只停留在角色服装层面，与五官无关。模板里的 <code>Costume</code> 段要求严格还原该角色的官方默认服装（剪裁、分层、配色位置、纹样滚边、发饰、手套袜靴、标志配饰），禁止改色、少件、混搭或换成路人便服；负面词除 18 项通用项外，还额外排除「服饰偏差」（generic or improvised costume / altered colour scheme / missing signature accessories）。「指定角色」填池外角色（如：甘雨）时默认联网检索官方服饰并缓存到 <code>character_cache.json</code>，结果可预览、可手动修正；留空则从 10 个角色里随机（角色池已按官方造型校准）。</p>
+      <div class="row">
+        <label class="field">数量
+          <select id="cosCount">
+            <option>1</option><option>2</option><option>3</option>
+          </select>
+        </label>
+        <label class="field" style="flex:1;min-width:180px">指定角色（可空）
+          <input type="text" id="cosChar" placeholder="如：甘雨（原神）；留空则走角色池">
+        </label>
+        <label class="field" style="flex:1;min-width:220px">附加提示词（可空）
+          <input type="text" id="cosExtra" placeholder="例如：胶片颗粒更重一些">
+        </label>
+        <label class="row" style="gap:6px;font-size:11px;color:#999">
+          <input type="checkbox" id="cosDry"> 只抽签不出图
+        </label>
+        <button class="primary" id="cosBtn" type="button">开始抓拍</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="row" style="gap:6px;font-size:11px;color:#999">
+          <input type="checkbox" id="cosSearch" checked> 联网检索角色官方服饰
+        </label>
+        <button id="cosLookup" type="button">查询服饰</button>
+        <button id="cosRelookup" type="button">重新查询（忽略缓存）</button>
+        <span class="status" id="cosSearchStatus"></span>
+      </div>
+      <div class="hint" style="margin-top:8px">检索/池内得到的官方服饰描述（可手动修正；清空则出图时自动再查一次）。角色池内的角色直接用内置校准描述，不联网。</div>
+      <textarea id="cosOutfit" class="neg" placeholder="留空则自动：角色池角色用内置官方描述，池外角色联网检索官方常服"></textarea>
+      <div class="hint" id="cosSources" style="margin-top:6px"></div>
+      <div class="combo" id="cosResult" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h3>本次结果</h3>
+      <div class="results" id="results"></div>
+      <div class="hint" id="emptyResults">还没有生成结果。</div>
+    </div>
+
+    <div class="card">
+      <h3>运行日志</h3>
+      <pre id="log"></pre>
+    </div>
+
+    <div class="card">
+      <h3>最近图片 <span class="status" id="recentCount"></span></h3>
+      <div class="recent" id="recent"></div>
+    </div>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var state = { providers: [], active: {}, recent: [], imageCount: 0, negativeDefault: '' };
+
+  function $(id) { return document.getElementById(id); }
+
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function log(text, cls) {
+    var line = document.createElement('div');
+    if (cls) { line.className = cls; }
+    line.textContent = text;
+    $('log').appendChild(line);
+    $('log').scrollTop = $('log').scrollHeight;
+  }
+
+  function api(path, body) {
+    return fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    }).then(function (response) {
+      return response.json().catch(function () {
+        return { ok: false, error: 'HTTP ' + response.status };
+      });
+    }).then(function (data) {
+      if (!data || data.ok === false) {
+        throw new Error((data && data.error) || '请求失败');
+      }
+      return data;
+    });
+  }
+
+  var SOURCE_LABELS = {
+    pool: '角色池', cache: '本地缓存', web_search: '联网检索',
+    model_knowledge: '模型知识（本次未触发检索）',
+    fallback: '兜底描述', manual: '手动填写', plain: '未检索'
+  };
+
+  function showCharacterInfo(info) {
+    if (!info) { return; }
+    var label = info.label || SOURCE_LABELS[info.source] || info.source || '';
+    var text = '服饰来源：' + label;
+    if (info.model) { text += ' · ' + info.model; }
+    if (info.cached) { text += ' · 命中缓存'; }
+    if (info.warning) { text += '；' + info.warning; }
+    $('cosSearchStatus').textContent = text;
+    if (info.desc) { $('cosOutfit').value = info.desc; }
+    var box = $('cosSources');
+    box.innerHTML = '';
+    var links = info.links || [];
+    if (links.length) {
+      box.appendChild(document.createTextNode('检索来源：'));
+      links.forEach(function (link, index) {
+        var anchor = document.createElement('a');
+        anchor.href = link.uri || '#';
+        anchor.target = '_blank';
+        anchor.rel = 'noopener';
+        anchor.textContent = link.title || ('来源 ' + (index + 1));
+        box.appendChild(anchor);
+        box.appendChild(document.createTextNode(' '));
+      });
+    }
+    if (info.queries && info.queries.length) {
+      var query = document.createElement('div');
+      query.className = 'hint';
+      query.textContent = '检索词：' + info.queries.join(' / ');
+      box.appendChild(query);
+    }
+  }
+
+  function lookupOutfit(refresh) {
+    var name = $('cosChar').value.trim();
+    if (!name) { log('先在「指定角色」里填角色名，再查询服饰', 'err'); return; }
+    var buttons = [$('cosLookup'), $('cosRelookup')];
+    buttons.forEach(function (button) { button.disabled = true; });
+    $('cosSearchStatus').textContent = refresh ? '重新检索中…（约 20~40 秒）' : '检索中…（首次约 20~40 秒，之后走缓存）';
+    api('/api/lookup', { character: name, refresh: refresh }).then(function (data) {
+      var info = data.character_info || {};
+      showCharacterInfo(info);
+      log('服饰来源：' + (info.label || SOURCE_LABELS[info.source] || info.source || '') +
+        (info.desc ? '：' + info.desc : ''), info.desc ? 'ok' : 'err');
+    }).catch(function (error) {
+      $('cosSearchStatus').textContent = '检索失败：' + error.message;
+      log('查询服饰失败：' + error.message, 'err');
+    }).then(function () {
+      buttons.forEach(function (button) { button.disabled = false; });
+    });
+  }
+
+  function activeProvider() {
+    for (var i = 0; i < state.providers.length; i++) {
+      if (state.providers[i].id === state.active.provider) { return state.providers[i]; }
+    }
+    return state.providers[0] || null;
+  }
+
+  function renderProviders() {
+    var box = $('providerList');
+    box.innerHTML = '';
+    state.providers.forEach(function (provider) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'provider' + (provider.id === state.active.provider ? ' on' : '');
+      button.innerHTML =
+        '<span class="pname"><span class="dot' + (provider.has_key ? ' ok' : '') + '"></span>' +
+        esc(provider.name) + '</span>' +
+        '<span class="pmeta">' + provider.models.length + ' 个模型 · ' +
+        (provider.has_key ? '密钥已配置' : '未配置密钥') + '</span>';
+      button.addEventListener('click', function () {
+        if (provider.id !== state.active.provider) { selectProvider(provider.id); }
+      });
+      box.appendChild(button);
+    });
+  }
+
+  function updateModelNote() {
+    var provider = activeProvider();
+    var id = $('modelSelect').value;
+    var note = '';
+    if (provider) {
+      provider.models.forEach(function (model) {
+        if (model.id === id) { note = model.note || ''; }
+      });
+    }
+    $('modelNote').textContent = note || '该模型没有额外说明，可在 providers.json 里补充';
+    $('activePill').textContent = provider ? provider.name + ' · ' + id : '';
+  }
+
+  function renderProvider() {
+    var provider = activeProvider();
+    if (!provider) {
+      $('providerName').textContent = '没有可用的供应商';
+      $('providerMeta').textContent = '请检查 providers.json';
+      return;
+    }
+    $('providerName').textContent = provider.name;
+    var protocolLabels = { gemini: 'gemini 原生', images: 'images 兼容', ark: '火山方舟 ark' };
+    $('protocolPill').textContent = protocolLabels[provider.protocol] || provider.protocol;
+    $('providerMeta').innerHTML =
+      '<a href="' + esc(provider.docs) + '" target="_blank" rel="noopener">' +
+      esc(provider.base_url) + '</a>' + (provider.note ? ' · ' + esc(provider.note) : '');
+    var keyState = $('keyState');
+    keyState.textContent = provider.key_env + '：' +
+      (provider.has_key ? (provider.key_hint || '已配置') : '未配置');
+    keyState.className = 'pill ' + (provider.has_key ? 'ok' : 'warn');
+
+    var select = $('modelSelect');
+    select.innerHTML = '';
+    provider.models.forEach(function (model) {
+      var option = document.createElement('option');
+      option.value = model.id;
+      option.textContent = model.label || model.id;
+      select.appendChild(option);
+    });
+    var wanted = provider.id === state.active.provider ? state.active.model : '';
+    var found = false;
+    for (var i = 0; i < select.options.length; i++) {
+      if (select.options[i].value === wanted) { found = true; }
+    }
+    select.value = found ? wanted : (provider.models[0] ? provider.models[0].id : '');
+    $('aspectSelect').value = state.active.aspect || '9:16';
+    $('countSelect').value = String(state.active.count || 1);
+    updateModelNote();
+  }
+
+  function persistSelection() {
+    api('/api/select', {
+      provider: state.active.provider,
+      model: $('modelSelect').value,
+      aspect: $('aspectSelect').value,
+      count: parseInt($('countSelect').value, 10) || 1
+    }).then(function (data) {
+      state.active = data.active;
+    }).catch(function (error) {
+      log('保存选择失败：' + error.message, 'err');
+    });
+  }
+
+  function selectProvider(id) {
+    state.active.provider = id;
+    var provider = activeProvider();
+    state.active.model = provider && provider.models[0] ? provider.models[0].id : '';
+    renderProviders();
+    renderProvider();
+    persistSelection();
+  }
+
+  function renderRecent(recent, count) {
+    state.recent = recent || [];
+    var box = $('recent');
+    box.innerHTML = '';
+    state.recent.forEach(function (item) {
+      var link = document.createElement('a');
+      link.href = item.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.title = item.name + (item.time ? ' · ' + item.time : '') + (item.size ? ' · ' + item.size : '');
+      var img = document.createElement('img');
+      img.src = item.url;
+      img.alt = item.name;
+      img.loading = 'lazy';
+      link.appendChild(img);
+      box.appendChild(link);
+    });
+    if (!state.recent.length) {
+      box.innerHTML = '<p class="hint">output 目录里还没有图片。</p>';
+    }
+    $('recentCount').textContent = '共 ' + (count || state.recent.length) + ' 张';
+  }
+
+  function addResult(url, name, size) {
+    $('emptyResults').style.display = 'none';
+    var figure = document.createElement('figure');
+    var link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    var img = document.createElement('img');
+    img.src = url;
+    img.alt = name || '生成结果';
+    img.loading = 'lazy';
+    link.appendChild(img);
+    figure.appendChild(link);
+    var caption = document.createElement('figcaption');
+    caption.textContent = (name || '') + (size ? ' · ' + size : '');
+    figure.appendChild(caption);
+    $('results').insertBefore(figure, $('results').firstChild);
+  }
+
+  function applyState(data) {
+    state.providers = data.providers || [];
+    state.active = data.active || {};
+    state.negativeDefault = data.negative_default || '';
+    if (!state.active.provider && state.providers.length) {
+      state.active.provider = state.providers[0].id;
+    }
+    renderProviders();
+    renderProvider();
+    renderRecent(data.recent, data.image_count);
+    $('galleryLink').href = data.gallery_url || '/out/gallery.html';
+  }
+
+  function showBootError(message) {
+    var banner = $('bootError');
+    if (banner) { banner.style.display = ''; }
+    $('activePill').textContent = '未连接面板服务';
+    if (message) { log(message, 'err'); }
+  }
+
+  function loadState() {
+    return fetch('/api/state')
+      .then(function (response) { return response.json(); })
+      .then(function (data) {
+        applyState(data);
+        $('bootError').style.display = 'none';
+      })
+      .catch(function (error) {
+        showBootError('读取状态失败：' + error.message + '（先运行 python panel.py，再访问 http://127.0.0.1:8765/）');
+      });
+  }
+
+  function bindEvents() {
+    $('keyBtn').addEventListener('click', function () {
+      var provider = activeProvider();
+      var value = $('keyInput').value.trim();
+      if (!provider) { return; }
+      if (!value) { log('先粘贴密钥再保存', 'err'); return; }
+      api('/api/key', { env: provider.key_env, value: value }).then(function (data) {
+        provider.has_key = data.has_key;
+        provider.key_hint = data.key_hint;
+        $('keyInput').value = '';
+        renderProviders();
+        renderProvider();
+        log('✅ 已保存 ' + data.env + '（' + data.key_hint + '），只写在本机 .env', 'ok');
+      }).catch(function (error) { log('保存密钥失败：' + error.message, 'err'); });
+    });
+
+    $('testBtn').addEventListener('click', function () {
+      var provider = activeProvider();
+      if (!provider) { return; }
+      log('测试连接：' + provider.name + ' …');
+      api('/api/test', { provider: provider.id }).then(function (data) {
+        var extra = data.models && data.models.length ? '；示例：' + data.models.slice(0, 8).join(', ') : '';
+        log((data.ok ? '✅ ' : '⚠️ ') + data.detail + extra, data.ok ? 'ok' : 'err');
+      }).catch(function (error) { log('测试失败：' + error.message, 'err'); });
+    });
+
+    $('modelSelect').addEventListener('change', function () {
+      updateModelNote();
+      persistSelection();
+    });
+    $('aspectSelect').addEventListener('change', persistSelection);
+    $('countSelect').addEventListener('change', persistSelection);
+
+    $('negDefault').addEventListener('click', function () {
+      $('negative').value = state.negativeDefault || '';
+      $('negStatus').textContent = state.negativeDefault ? '已填入默认负面词（18 项）' : '默认负面词尚未加载，刷新页面再试';
+    });
+    $('negClear').addEventListener('click', function () {
+      $('negative').value = '';
+      $('negStatus').textContent = '';
+    });
+
+    $('genBtn').addEventListener('click', function () {
+      var provider = activeProvider();
+      var prompt = $('prompt').value.trim();
+      if (!provider) { return; }
+      if (!prompt) { log('提示词是空的', 'err'); return; }
+      var model = $('modelSelect').value;
+      $('genBtn').disabled = true;
+      $('genStatus').textContent = '生成中…（通常 10~40 秒）';
+      log('[' + provider.name + ' / ' + model + '] 生成中…');
+      api('/api/generate', {
+        provider: provider.id,
+        model: model,
+        prompt: prompt,
+        negative: $('negative').value,
+        aspect: $('aspectSelect').value,
+        count: parseInt($('countSelect').value, 10) || 1
+      }).then(function (data) {
+        data.files.forEach(function (file) {
+          addResult(file.url, file.name, file.size);
+          log('✅ ' + file.name + '（' + file.size + '）', 'ok');
+        });
+        (data.errors || []).forEach(function (message) { log('❌ ' + message, 'err'); });
+        if (data.files.length) {
+          log('完成：' + data.files.length + ' 张，用时 ' + data.elapsed + ' 秒', 'ok');
+          loadState();
+        }
+      }).catch(function (error) {
+        log('生成失败：' + error.message, 'err');
+      }).then(function () {
+        $('genBtn').disabled = false;
+        $('genStatus').textContent = '';
+      });
+    });
+
+    $('cosBtn').addEventListener('click', function () {
+      var provider = activeProvider();
+      if (!provider) { return; }
+      var dry = $('cosDry').checked;
+      $('cosBtn').disabled = true;
+      $('cosResult').textContent = '';
+      api('/api/cosplay', {
+        provider: provider.id,
+        model: $('modelSelect').value,
+        aspect: $('aspectSelect').value || '9:16',
+        count: parseInt($('cosCount').value, 10) || 1,
+        dry_run: dry,
+        character: $('cosChar').value,
+        extra: $('cosExtra').value,
+        outfit: $('cosOutfit').value,
+        web_search: $('cosSearch').checked
+      }).then(function (data) {
+        showCharacterInfo(data.character_info);
+        data.items.forEach(function (item) {
+          var line = document.createElement('div');
+          line.innerHTML =
+            '<b>' + esc(item.char) + '</b> · ' + esc(item.scene) + ' · ' + esc(item.event) +
+            ' <span class="status">' + esc(item.comp) + ' / ' + esc(item.expr) + '</span>';
+          if (item.char_desc) { line.title = item.char_desc; }
+          $('cosResult').appendChild(line);
+          if (item.url) { addResult(item.url, item.file, ''); }
+        });
+        (data.errors || []).forEach(function (message) { log('❌ ' + message, 'err'); });
+        log(dry ? '抽签完成（未调用接口）' : '抓拍完成：' + data.files.length + ' 张', data.ok ? 'ok' : 'err');
+        if (!dry && data.files.length) { loadState(); }
+      }).catch(function (error) {
+        log('抓拍失败：' + error.message, 'err');
+      }).then(function () {
+        $('cosBtn').disabled = false;
+      });
+    });
+
+    $('cosLookup').addEventListener('click', function () { lookupOutfit(false); });
+    $('cosRelookup').addEventListener('click', function () { lookupOutfit(true); });
+
+    $('refreshBtn').addEventListener('click', function () {
+      api('/api/refresh', {}).then(function (data) {
+        log('图库已重建：' + data.count + ' 张', 'ok');
+        loadState();
+      }).catch(function (error) { log('重建失败：' + error.message, 'err'); });
+    });
+  }
+
+  bindEvents();
+  $('bootRetry').addEventListener('click', function () {
+    if (location.protocol === 'file:') {
+      location.href = 'http://127.0.0.1:8765/';
+    } else {
+      location.reload();
+    }
+  });
+  if (location.protocol === 'file:') {
+    showBootError('当前是 file:// 打开，接口不可用；请点「连接面板」或访问 http://127.0.0.1:8765/');
+  } else {
+    log('控制台就绪。选择供应商 → 填写/保存密钥 → 测试连接 → 生成。');
+    loadState();
+  }
+})();
+</script>
+</body>
+</html>
